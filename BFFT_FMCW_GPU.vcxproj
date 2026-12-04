@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}</ProjectGuid>
+    <RootNamespace>BFFT_FMCW_GPU</RootNamespace>
+    <ProjectName>BFFT_FMCW_GPU</ProjectName>
+    <!-- Must be set before CUDA *.props import (same toolkit as BFFT_Leason2_GPU). -->
+    <CudaToolkitDir>C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8\</CudaToolkitDir>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>MultiByte</CharacterSet>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA 12.8.props" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros">
+    <!-- Match BFFT_Leason2_GPU MATLABROOT resolution. -->
+    <MATLABROOT Condition="'$(MATLABROOT)' == '' and Exists('C:\Program Files\MATLAB\R2026b\extern\include\MatlabEngine.hpp')">C:\Program Files\MATLAB\R2026b</MATLABROOT>
+    <MATLABROOT Condition="'$(MATLABROOT)' == '' and Exists('C:\Program Files\MATLAB\R2025b\extern\include\MatlabEngine.hpp')">C:\Program Files\MATLAB\R2025b</MATLABROOT>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LinkIncremental>true</LinkIncremental>
+    <IncludePath>$(MATLABROOT)\extern\include;$(CudaToolkitDir)include;$(IncludePath)</IncludePath>
+    <LibraryPath>$(MATLABROOT)\extern\lib\win64\microsoft;$(LibraryPath)</LibraryPath>
+    <!-- Hardcoded MATLAB DLL dirs so F5 works even when $(MATLABROOT) does not expand in the debugger env. -->
+    <LocalDebuggerEnvironment>PATH=C:\Program Files\MATLAB\R2026b\extern\bin\win64;C:\Program Files\MATLAB\R2026b\bin\win64;C:\Program Files\MATLAB\R2025b\extern\bin\win64;C:\Program Files\MATLAB\R2025b\bin\win64;$(MATLABROOT)\extern\bin\win64;$(MATLABROOT)\bin\win64;%PATH%</LocalDebuggerEnvironment>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <IncludePath>$(MATLABROOT)\extern\include;$(CudaToolkitDir)include;$(IncludePath)</IncludePath>
+    <LibraryPath>$(MATLABROOT)\extern\lib\win64\microsoft;$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64)</LibraryPath>
+    <LocalDebuggerEnvironment>PATH=C:\Program Files\MATLAB\R2026b\extern\bin\win64;C:\Program Files\MATLAB\R2026b\bin\win64;C:\Program Files\MATLAB\R2025b\extern\bin\win64;C:\Program Files\MATLAB\R2025b\bin\win64;$(MATLABROOT)\extern\bin\win64;$(MATLABROOT)\bin\win64;%PATH%</LocalDebuggerEnvironment>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;WIN64;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(MATLABROOT)\extern\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>cudart_static.lib;cufft.lib;libMatlabEngine.lib;libMatlabDataArray.lib;libMatlabCppSharedLib.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(MATLABROOT)\extern\lib\win64\microsoft;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <CudaCompile>
+      <TargetMachinePlatform>64</TargetMachinePlatform>
+      <AdditionalIncludeDirectories>$(MATLABROOT)\extern\include;$(CudaToolkitDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </CudaCompile>
+    <PostBuildEvent>
+      <Command>copy /Y "$(ProjectDir)run_BFFT_FMCW_GPU.bat" "$(OutDir)run_BFFT_FMCW_GPU.bat" &gt;nul</Command>
+      <Message>Copy MATLAB PATH launcher next to exe</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>WIN32;WIN64;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(MATLABROOT)\extern\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>cudart_static.lib;cufft.lib;libMatlabEngine.lib;libMatlabDataArray.lib;libMatlabCppSharedLib.lib;kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(MATLABROOT)\extern\lib\win64\microsoft;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <CudaCompile>
+      <TargetMachinePlatform>64</TargetMachinePlatform>
+      <AdditionalIncludeDirectories>$(MATLABROOT)\extern\include;$(CudaToolkitDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </CudaCompile>
+    <PostBuildEvent>
+      <Command>copy /Y "$(ProjectDir)run_BFFT_FMCW_GPU.bat" "$(OutDir)run_BFFT_FMCW_GPU.bat" &gt;nul</Command>
+      <Message>Copy MATLAB PATH launcher next to exe</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <CudaCompile Include="main.cu" />
+    <CudaCompile Include="bfft.cu" />
+    <CudaCompile Include="bfft_fused.cu" />
+    <CudaCompile Include="bfft_cufftdx.cu">
+      <!-- Optional: set CUFFTDX_ROOT and add BFFT_HAS_CUFFTDX to enable NVIDIA cuFFTdx. -->
+      <AdditionalIncludeDirectories>$(CUFFTDX_ROOT)\include;$(MATLABROOT)\extern\include;$(CudaToolkitDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions Condition="'$(CUFFTDX_ROOT)' != '' and Exists('$(CUFFTDX_ROOT)\include\cufftdx.hpp')">BFFT_HAS_CUFFTDX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </CudaCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="bfft.h" />
+    <ClInclude Include="bfft_common.cuh" />
+    <ClInclude Include="signal_gen.h" />
+    <ClInclude Include="MatlabManager.h" />
+    <ClInclude Include="cuda_intellisense.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="signal_gen.cpp" />
+    <ClCompile Include="MatlabManager.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\CUDA 12.8.targets" />
+  </ImportGroup>
+</Project>

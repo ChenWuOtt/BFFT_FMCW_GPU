@@ -1,0 +1,12 @@
+x64/
+Debug/
+Release/
+*.user
+*.suo
+*.sdf
+*.pdb
+*.ilk
+*.obj
+*.csv
+*.png
+.vs/
