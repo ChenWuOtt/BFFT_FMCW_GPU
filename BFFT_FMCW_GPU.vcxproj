@@ -42,8 +42,9 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros">
-    <!-- Match BFFT_Leason2_GPU MATLABROOT resolution. -->
+    <!-- Prefer env MATLABROOT; else newest known install with Engine headers. -->
     <MATLABROOT Condition="'$(MATLABROOT)' == '' and Exists('C:\Program Files\MATLAB\R2026b\extern\include\MatlabEngine.hpp')">C:\Program Files\MATLAB\R2026b</MATLABROOT>
+    <MATLABROOT Condition="'$(MATLABROOT)' == '' and Exists('C:\Program Files\MATLAB\R2026a\extern\include\MatlabEngine.hpp')">C:\Program Files\MATLAB\R2026a</MATLABROOT>
     <MATLABROOT Condition="'$(MATLABROOT)' == '' and Exists('C:\Program Files\MATLAB\R2025b\extern\include\MatlabEngine.hpp')">C:\Program Files\MATLAB\R2025b</MATLABROOT>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -51,12 +52,12 @@
     <IncludePath>$(MATLABROOT)\extern\include;$(CudaToolkitDir)include;$(IncludePath)</IncludePath>
     <LibraryPath>$(MATLABROOT)\extern\lib\win64\microsoft;$(LibraryPath)</LibraryPath>
     <!-- Hardcoded MATLAB DLL dirs so F5 works even when $(MATLABROOT) does not expand in the debugger env. -->
-    <LocalDebuggerEnvironment>PATH=C:\Program Files\MATLAB\R2026b\extern\bin\win64;C:\Program Files\MATLAB\R2026b\bin\win64;C:\Program Files\MATLAB\R2025b\extern\bin\win64;C:\Program Files\MATLAB\R2025b\bin\win64;$(MATLABROOT)\extern\bin\win64;$(MATLABROOT)\bin\win64;%PATH%</LocalDebuggerEnvironment>
+    <LocalDebuggerEnvironment>PATH=C:\Program Files\MATLAB\R2026b\extern\bin\win64;C:\Program Files\MATLAB\R2026b\bin\win64;C:\Program Files\MATLAB\R2026a\extern\bin\win64;C:\Program Files\MATLAB\R2026a\bin\win64;C:\Program Files\MATLAB\R2025b\extern\bin\win64;C:\Program Files\MATLAB\R2025b\bin\win64;$(MATLABROOT)\extern\bin\win64;$(MATLABROOT)\bin\win64;%PATH%</LocalDebuggerEnvironment>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <IncludePath>$(MATLABROOT)\extern\include;$(CudaToolkitDir)include;$(IncludePath)</IncludePath>
     <LibraryPath>$(MATLABROOT)\extern\lib\win64\microsoft;$(VC_LibraryPath_x64);$(WindowsSDK_LibraryPath_x64)</LibraryPath>
-    <LocalDebuggerEnvironment>PATH=C:\Program Files\MATLAB\R2026b\extern\bin\win64;C:\Program Files\MATLAB\R2026b\bin\win64;C:\Program Files\MATLAB\R2025b\extern\bin\win64;C:\Program Files\MATLAB\R2025b\bin\win64;$(MATLABROOT)\extern\bin\win64;$(MATLABROOT)\bin\win64;%PATH%</LocalDebuggerEnvironment>
+    <LocalDebuggerEnvironment>PATH=C:\Program Files\MATLAB\R2026b\extern\bin\win64;C:\Program Files\MATLAB\R2026b\bin\win64;C:\Program Files\MATLAB\R2026a\extern\bin\win64;C:\Program Files\MATLAB\R2026a\bin\win64;C:\Program Files\MATLAB\R2025b\extern\bin\win64;C:\Program Files\MATLAB\R2025b\bin\win64;$(MATLABROOT)\extern\bin\win64;$(MATLABROOT)\bin\win64;%PATH%</LocalDebuggerEnvironment>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>

@@ -53,12 +53,12 @@ Prints max absolute error and relative L2 error of GPU B-FFT `Y` vs N-point cuFF
 
 ## Comparison plot (MATLAB section 6)
 
-**Live Engine (preferred):** after the GPU run, `MatlabManager` opens MATLAB **figure(6)** with the Z vs Y comparison (300–323 MHz). Press ENTER to exit.
+**Live Engine (preferred):** after the GPU run, `MatlabManager` starts a **dedicated** out-of-process MATLAB Engine (`-nodesktop`, never `connectMATLAB` / `-desktop`) and opens **figure(6)** with the Z vs Y comparison. An already-open MATLAB IDE is left alone. Press ENTER → `Stop()` closes figures, destroys the Engine process, and calls `terminateEngineClient()` (reduces leftover blank MATLAB CMD windows on Windows).
 
 **MATLAB DLL PATH (`libMatlabEngine.dll`):**
-- **VS F5 / Ctrl+F5:** `LocalDebuggerEnvironment` in `.vcxproj` / `.vcxproj.user` prepends `MATLAB\R2026b\extern\bin\win64` (+ `bin\win64`).
+- **VS F5 / Ctrl+F5:** `LocalDebuggerEnvironment` prepends R2026b / R2026a / R2025b `extern\bin\win64` (+ `bin\win64`).
 - **Explorer:** do **not** double-click the `.exe` alone — use `run_BFFT_FMCW_GPU.bat` (project root or `x64\Release\`).
-- **PowerShell:** `.\build_and_run.ps1` sets PATH automatically.
+- **PowerShell:** `.\build_and_run.ps1` sets PATH automatically (honors `$env:MATLABROOT`).
 
 **Offline fallback:**
 

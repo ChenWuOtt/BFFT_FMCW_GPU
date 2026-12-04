@@ -208,10 +208,14 @@ int main()
     matlabMgr.Eval(u"fig_ok = isgraphics(6) && strcmp(get(6,'Type'),'figure');");
     matlab::data::TypedArray<bool> figOk = matlabMgr.GetVariable(u"fig_ok");
     if (figOk[0])
-        std::cout << "Confirmed: MATLAB figure(6) is open." << std::endl;
+        std::cout << "Confirmed: dedicated MATLAB Engine figure(6) is open." << std::endl;
 
-    std::cout << "Press ENTER to close MATLAB and exit..." << std::endl;
+    std::cout << "Press ENTER to stop the Engine and exit "
+                 "(desktop MATLAB IDE is not touched)..." << std::endl;
     std::cin.get();
+    // Explicit Stop: closes figures, kills the Engine process, then
+    // terminateEngineClient() so Windows does not leave a blank MATLAB CMD.
+    matlabMgr.Stop();
     std::cout << "=== Done ===" << std::endl;
     return 0;
 }

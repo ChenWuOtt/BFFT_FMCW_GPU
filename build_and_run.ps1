@@ -18,8 +18,15 @@ $exe = Join-Path $PSScriptRoot "x64\$Config\BFFT_FMCW_GPU.exe"
 # MATLAB Engine DLLs (same PATH pattern as BFFT_Leason2_GPU)
 $matlabRoot = $env:MATLABROOT
 if (-not $matlabRoot) {
-    if (Test-Path "C:\Program Files\MATLAB\R2026b") { $matlabRoot = "C:\Program Files\MATLAB\R2026b" }
-    elseif (Test-Path "C:\Program Files\MATLAB\R2025b") { $matlabRoot = "C:\Program Files\MATLAB\R2025b" }
+    if (Test-Path "C:\Program Files\MATLAB\R2026b\extern\bin\win64\libMatlabEngine.dll") {
+        $matlabRoot = "C:\Program Files\MATLAB\R2026b"
+    }
+    elseif (Test-Path "C:\Program Files\MATLAB\R2026a\extern\bin\win64\libMatlabEngine.dll") {
+        $matlabRoot = "C:\Program Files\MATLAB\R2026a"
+    }
+    elseif (Test-Path "C:\Program Files\MATLAB\R2025b\extern\bin\win64\libMatlabEngine.dll") {
+        $matlabRoot = "C:\Program Files\MATLAB\R2025b"
+    }
 }
 if ($matlabRoot) {
     $env:PATH = "$matlabRoot\extern\bin\win64;$matlabRoot\bin\win64;$env:PATH"

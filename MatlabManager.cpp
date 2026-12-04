@@ -7,16 +7,187 @@
 #include <cmath>
 #include <iostream>
 #include <iomanip>
+#include <stdexcept>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 MatlabManager::MatlabManager()
 {
-    std::cout << "Starting MATLAB..." << std::endl;
-    matlabPtr = matlab::engine::startMATLAB();
-    std::cout << "MATLAB Started" << std::endl;
+    Start();
+}
+
+MatlabManager::~MatlabManager()
+{
+    Stop();
+}
+
+void MatlabManager::CaptureEnginePid()
+{
+    enginePid_ = 0;
+    if (!matlabPtr)
+        return;
+    try
+    {
+        // feature('GetPid') → this Engine MATLAB.exe PID (not the desktop IDE).
+        matlabPtr->eval(
+            u"bfft_engine_pid = double(feature('GetPid'));");
+        matlab::data::Array raw = matlabPtr->getVariable(u"bfft_engine_pid");
+        if (raw.getNumberOfElements() == 0)
+            return;
+
+        double v = 0.0;
+        if (raw.getType() == matlab::data::ArrayType::DOUBLE)
+            v = static_cast<matlab::data::TypedArray<double>>(raw)[0];
+        else if (raw.getType() == matlab::data::ArrayType::SINGLE)
+            v = static_cast<double>(
+                static_cast<matlab::data::TypedArray<float>>(raw)[0]);
+        else if (raw.getType() == matlab::data::ArrayType::INT64)
+            v = static_cast<double>(
+                static_cast<matlab::data::TypedArray<int64_t>>(raw)[0]);
+        else if (raw.getType() == matlab::data::ArrayType::UINT64)
+            v = static_cast<double>(
+                static_cast<matlab::data::TypedArray<uint64_t>>(raw)[0]);
+        else if (raw.getType() == matlab::data::ArrayType::INT32)
+            v = static_cast<double>(
+                static_cast<matlab::data::TypedArray<int32_t>>(raw)[0]);
+
+        if (v > 0.0 && v < 4294967295.0)
+            enginePid_ = static_cast<unsigned long>(v);
+    }
+    catch (const std::exception& ex)
+    {
+        std::cerr << "MatlabManager: could not read Engine PID (" << ex.what()
+                  << "); orphan-console force-kill disabled." << std::endl;
+        enginePid_ = 0;
+    }
+    catch (...)
+    {
+        enginePid_ = 0;
+    }
+}
+
+void MatlabManager::ForceKillEngineProcess()
+{
+#ifdef _WIN32
+    if (enginePid_ == 0)
+        return;
+
+    HANDLE h = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, enginePid_);
+    if (!h)
+    {
+        enginePid_ = 0;
+        return;
+    }
+
+    // If terminateEngineClient already reaped it, wait returns quickly.
+    const DWORD wait = WaitForSingleObject(h, 2000);
+    if (wait == WAIT_TIMEOUT)
+    {
+        std::cout << "Engine MATLAB.exe (PID " << enginePid_
+                  << ") still alive after client terminate; force-closing "
+                     "to avoid orphan blank CMD..."
+                  << std::endl;
+        TerminateProcess(h, 1);
+        WaitForSingleObject(h, 3000);
+    }
+    CloseHandle(h);
+    enginePid_ = 0;
+#else
+    enginePid_ = 0;
+#endif
+}
+
+void MatlabManager::Start()
+{
+    if (matlabPtr)
+        return;
+
+    std::cout << "Starting dedicated MATLAB Engine (out-of-process, -nodesktop)..."
+              << std::endl;
+
+    // Dedicated child MATLAB process. Do NOT use connectMATLAB() — that would
+    // attach to (or create) a shared session and can take over an already-open
+    // desktop IDE. Do NOT pass -desktop.
+    //
+    // -nodesktop / -nosplash: Engine-only process with figure windows, no IDE.
+    // Explicit OUT_OF_PROCESS (R2026a+): never in-process into this app.
+    const std::vector<matlab::engine::String> opts = {
+        u"-nodesktop",
+        u"-nosplash"
+    };
+
+    matlabPtr = matlab::engine::startMATLAB(
+        matlab::engine::MATLABApplicationMode::OUT_OF_PROCESS,
+        opts);
+    engineClientActive_ = true;
+
+    // Tag this Engine session (figures use an "Engine" window Name separately).
+    matlabPtr->eval(u"setappdata(groot,'BFFT_FMCW_GPU_ENGINE',true);");
+    CaptureEnginePid();
+
+    if (enginePid_ != 0)
+        std::cout << "MATLAB Engine started (dedicated PID " << enginePid_
+                  << "; desktop IDE untouched)." << std::endl;
+    else
+        std::cout << "MATLAB Engine started (dedicated process; desktop IDE untouched)."
+                  << std::endl;
+}
+
+void MatlabManager::Stop()
+{
+    if (matlabPtr)
+    {
+        std::cout << "Stopping MATLAB Engine..." << std::endl;
+        try
+        {
+            // Close figures first so the process is willing to exit.
+            matlabPtr->eval(u"try, close all force; catch, end");
+        }
+        catch (...)
+        {
+            // Best-effort close; still tear down the process below.
+        }
+
+        // Destructor calls cpp_engine_terminate_matlab_v2 for OUT_OF_PROCESS.
+        matlabPtr.reset();
+    }
+
+    // MathWorks guidance (.NET/C++): after disposing the Engine, call
+    // terminateEngineClient() so out-of-process runtime / console helpers
+    // are released. Without this, Windows often leaves a blank CMD window.
+    // Note: cannot startMATLAB again in this process afterward.
+    if (engineClientActive_)
+    {
+        try
+        {
+            matlab::engine::terminateEngineClient();
+        }
+        catch (...)
+        {
+        }
+        engineClientActive_ = false;
+        std::cout << "MATLAB Engine client terminated." << std::endl;
+    }
+
+    // R2026a on Windows can leave a headless MATLAB.exe (-NamedPipeHandle)
+    // plus blank console after client terminate. Force-kill only *our* PID.
+    ForceKillEngineProcess();
+}
+
+void MatlabManager::EnsureRunning() const
+{
+    if (!matlabPtr)
+        throw std::runtime_error("MatlabManager: Engine is not running (call Start first).");
 }
 
 void MatlabManager::PlotSignal(const std::vector<float>& yIF, size_t StartSample, size_t NPlot)
 {
+    EnsureRunning();
     std::cout << "PlotSignal called" << std::endl;
 
     if (StartSample >= yIF.size())
@@ -41,6 +212,7 @@ void MatlabManager::PlotSignal(const std::vector<float>& yIF, size_t StartSample
     matlabPtr->setVariable(u"yPlot", matlabArray);
     matlabPtr->eval(
         u"figure(1);"
+        u"set(gcf,'Name','BFFT_FMCW_GPU Engine — signal','NumberTitle','off');"
         u"plot(xPlot, yPlot);"
         u"grid on;"
         u"xlabel('Sample');"
@@ -56,6 +228,8 @@ void MatlabManager::PlotBfftComparison(
     double fMinMHz,
     double fMaxMHz)
 {
+    EnsureRunning();
+
     if (Y.size() != Z.size() || Y.empty())
     {
         std::cerr << "PlotBfftComparison: empty or mismatched Y/Z" << std::endl;
@@ -130,9 +304,10 @@ void MatlabManager::PlotBfftComparison(
     matlabPtr->setVariable(u"fMaxMHz", factory.createScalar(fMaxMHz));
 
     // Same section-6 layout; data already band-limited + normalized.
+    // Figure name marks this as Engine-owned (not the desktop IDE).
     matlabPtr->eval(
         u"figure(6); clf;"
-        u"set(gcf, 'Color', 'w', 'Name', 'B-FFT vs FFT (Engine)');"
+        u"set(gcf, 'Color', 'w', 'Name', 'BFFT_FMCW_GPU Engine — B-FFT vs FFT', 'NumberTitle', 'off');"
         u"ae1 = subplot(3,1,1);"
         u"plot(Nfff, real(Z_norm), 'r', 'LineWidth', 1.0); hold on; grid on;"
         u"plot(Nfff, real(Y_norm) - 0.1, 'b', 'LineWidth', 0.8); hold off;"
@@ -168,20 +343,23 @@ void MatlabManager::PlotBfftComparison(
         std::cout << "Exported Engine figure PNG: " << pngPath << std::endl;
     }
 
-    std::cout << "MATLAB figure(6) comparison plot ready." << std::endl;
+    std::cout << "MATLAB Engine figure(6) comparison plot ready." << std::endl;
 }
 
 void MatlabManager::SetVariable(const std::u16string& name, const matlab::data::Array& value)
 {
+    EnsureRunning();
     matlabPtr->setVariable(name, value);
 }
 
 matlab::data::Array MatlabManager::GetVariable(const std::u16string& name)
 {
+    EnsureRunning();
     return matlabPtr->getVariable(name);
 }
 
 void MatlabManager::Eval(const std::u16string& command)
 {
+    EnsureRunning();
     matlabPtr->eval(command);
 }
