@@ -10,6 +10,8 @@
 #endif
 // Host IntelliSense cannot parse <<<>>>; treat launch as an ordinary call.
 #define CUDA_KERNEL_LAUNCH(grid, block)
+#define CUDA_KERNEL_LAUNCH_STREAM(grid, block, stream)
 #else
 #define CUDA_KERNEL_LAUNCH(grid, block) <<< (grid), (block) >>>
+#define CUDA_KERNEL_LAUNCH_STREAM(grid, block, stream) <<< (grid), (block), 0, (stream) >>>
 #endif

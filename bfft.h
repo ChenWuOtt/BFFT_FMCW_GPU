@@ -5,9 +5,9 @@
 #include <cstddef>
 #include <string>
 
-// GPU B-FFT matching the MATLAB revised vectorized algorithm:
-//   W_static[m,k] = exp(-j*2*pi*m*k/N)
-//   for each TS: FFT_m(b .* W_static) along columns, * w_ts, accumulate
+// GPU B-FFT using Section 3 symbols (Wu et al., Electronics 2022, 11, 1018):
+//   N = K*M, n = u + k*M, v = K*r + m
+//   y(n,m) = x(n) W_N^{n m}; K independent M-point FFTs; X(v) = sum_k Y_k(v)
 
 struct BfftResult
 {
@@ -19,7 +19,8 @@ struct BfftResult
     bool ran = false;
 };
 
-// Path 1 (current): per-timeslot multiply + batched K x M-pt cuFFT + twiddle/accumulate.
+// Path 1: 3-stream pipeline. Slot k+1 multiply, slot k M-point FFT, and slot k-1
+// twiddle/accumulate run together. Accumulate stays ordered on one stream.
 BfftResult RunBfftAndReference(
     const std::vector<float>& yIF,
     int N,

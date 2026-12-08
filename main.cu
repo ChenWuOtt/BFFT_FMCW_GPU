@@ -14,7 +14,7 @@
 #include "MatlabManager.h"
 
 // 1 discarded warmup, then R timed runs (avg + min reported).
-static constexpr int kTimingRuns = 10;
+static constexpr int kTimingRuns = 3;
 
 static bool WriteCompareCsv(
     const std::string& path,
@@ -138,15 +138,15 @@ int main()
 {
     std::cout << "=== BFFT_FMCW_GPU: multi-path B-FFT (baseline / fused / device-FFT) ===" << std::endl;
 
-    const int N = 1 << 15;          // 2^15 (set 1<<20 for full-size)
+    const int N = 1 << 20;          // 2^15 (set 1<<20 for full-size)
     const int M = 128;
     const int K = N / M;
     const double Fs = 1.01e9;
     const double PW = 2e-3;
-    const double SB = 70e7;
+    const double SB = 5e7;
     const double carrier1 = 305.1e6;
     const float Amp1 = 1.f;
-    const double SNR = 20.0;
+    const double SNR = 50.0;
     const unsigned seed = 42;
 
     std::cout << "N=" << N << " M=" << M << " K=" << K

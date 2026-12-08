@@ -30,16 +30,20 @@
         } \
     } while (0)
 
+// Section 3 static factor only: W[m * M + u] = W_N^{m*u} = exp(-j 2 pi m u / N).
+// u = 0..M-1 local sample, m = 0..K-1 frequency block.
+// The slot factor W_N^{m*k*M} = exp(-j 2 pi k m / K) does not depend on u,
+// so it is applied after the M-point FFT (eqs. 6-7).
 inline void precomputeWStaticHost(std::vector<cufftComplex>& W, int M, int K, int N)
 {
     W.resize(static_cast<std::size_t>(M) * static_cast<std::size_t>(K));
-    for (int k = 0; k < K; ++k)
+    for (int m = 0; m < K; ++m)
     {
-        for (int m = 0; m < M; ++m)
+        for (int u = 0; u < M; ++u)
         {
-            const double angle = -2.0 * M_PI * static_cast<double>(m) * static_cast<double>(k)
+            const double angle = -2.0 * M_PI * static_cast<double>(m) * static_cast<double>(u)
                                  / static_cast<double>(N);
-            W[static_cast<std::size_t>(m) + static_cast<std::size_t>(k) * static_cast<std::size_t>(M)] =
+            W[static_cast<std::size_t>(u) + static_cast<std::size_t>(m) * static_cast<std::size_t>(M)] =
                 make_cuFloatComplex(static_cast<float>(std::cos(angle)),
                                     static_cast<float>(std::sin(angle)));
         }
